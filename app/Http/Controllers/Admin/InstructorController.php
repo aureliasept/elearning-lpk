@@ -1,0 +1,166 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Models\User;
+use App\Models\Teacher;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Schema;
+
+class InstructorController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = User::where('role', 'instructor')->with('teacher');
+
+        if ($request->has('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'LIKE', "%{$search}%")
+                  ->orWhere('email', 'LIKE', "%{$search}%");
+            });
+        }
+
+        $instructors = $query->latest()->paginate(10);
+        return view('admin.instructors.index', compact('instructors'));
+    }
+
+    public function create()
+    {
+        return view('admin.instructors.create');
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:8',
+            'nip' => 'nullable|string',
+            'phone' => 'nullable|string',
+            'position' => 'nullable|string',
+            'birth_place' => 'nullable|string',
+            'birth_date' => 'nullable|date',
+        ]);
+
+        DB::transaction(function () use ($request) {
+            $user = User::create([
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => Hash::make($request->password),
+                'role' => 'instructor',
+            ]);
+
+            $teacherData = [
+                'user_id' => $user->id,
+            ];
+
+            if (Schema::hasColumn('teachers', 'nip')) {
+                $teacherData['nip'] = $request->nip;
+            }
+            if (Schema::hasColumn('teachers', 'phone')) {
+                $teacherData['phone'] = $request->phone;
+            }
+            if (Schema::hasColumn('teachers', 'position')) {
+                $teacherData['position'] = $request->position;
+            }
+            if (Schema::hasColumn('teachers', 'birth_place')) {
+                $teacherData['birth_place'] = $request->birth_place;
+            }
+            if (Schema::hasColumn('teachers', 'birth_date')) {
+                $teacherData['birth_date'] = $request->birth_date;
+            }
+            if (Schema::hasColumn('teachers', 'is_reguler')) {
+                $teacherData['is_reguler'] = $request->boolean('is_reguler');
+            }
+            if (Schema::hasColumn('teachers', 'is_karyawan')) {
+                $teacherData['is_karyawan'] = $request->boolean('is_karyawan');
+            }
+
+            Teacher::create($teacherData);
+        });
+
+        return redirect()->route('admin.instructors.index')->with('success', 'Instruktur berhasil ditambahkan.');
+    }
+
+    public function edit($id)
+    {
+        $instructor = User::where('role', 'instructor')->with('teacher')->findOrFail($id);
+        return view('admin.instructors.edit', compact('instructor'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $user = User::where('role', 'instructor')->findOrFail($id);
+
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
+            'password' => 'nullable|string|min:8',
+            'nip' => 'nullable|string',
+            'phone' => 'nullable|string',
+            'position' => 'nullable|string',
+            'birth_place' => 'nullable|string',
+            'birth_date' => 'nullable|date',
+        ]);
+
+        DB::transaction(function () use ($request, $user) {
+            $userData = [
+                'name' => $request->name,
+                'email' => $request->email,
+            ];
+            
+            if ($request->filled('password')) {
+                $userData['password'] = Hash::make($request->password);
+            }
+            
+            $user->update($userData);
+
+            $teacherData = [];
+
+            if (Schema::hasColumn('teachers', 'nip')) {
+                $teacherData['nip'] = $request->nip;
+            }
+            if (Schema::hasColumn('teachers', 'phone')) {
+                $teacherData['phone'] = $request->phone;
+            }
+            if (Schema::hasColumn('teachers', 'position')) {
+                $teacherData['position'] = $request->position;
+            }
+            if (Schema::hasColumn('teachers', 'birth_place')) {
+                $teacherData['birth_place'] = $request->birth_place;
+            }
+            if (Schema::hasColumn('teachers', 'birth_date')) {
+                $teacherData['birth_date'] = $request->birth_date;
+            }
+            if (Schema::hasColumn('teachers', 'is_reguler')) {
+                $teacherData['is_reguler'] = $request->boolean('is_reguler');
+            }
+            if (Schema::hasColumn('teachers', 'is_karyawan')) {
+                $teacherData['is_karyawan'] = $request->boolean('is_karyawan');
+            }
+
+            $user->teacher()->updateOrCreate(
+                ['user_id' => $user->id],
+                $teacherData
+            );
+        });
+
+        return redirect()->route('admin.instructors.index')->with('success', 'Data instruktur diperbarui.');
+    }
+
+    public function destroy($id)
+    {
+        $user = User::where('role', 'instructor')->findOrFail($id);
+        DB::transaction(function () use ($user) {
+            $user->teacher()->delete();
+            $user->delete();
+        });
+
+        return redirect()->route('admin.instructors.index')->with('success', 'Instruktur berhasil dihapus.');
+    }
+}

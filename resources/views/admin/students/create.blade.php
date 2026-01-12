@@ -1,0 +1,134 @@
+@extends('admin.layouts.app')
+
+@section('content')
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-white tracking-wide uppercase">TAMBAH SISWA BARU</h1>
+        <p class="mt-1 text-sm text-gray-400">Lengkapi biodata siswa di bawah ini.</p>
+    </div>
+
+    <div class="bg-[#0f172a] border border-[#1e293b] rounded-xl p-8 shadow-xl">
+        <form action="{{ route('admin.students.store') }}" method="POST">
+            @csrf
+
+            @if ($errors->any())
+                <div class="bg-red-900/30 border border-red-600 text-red-300 p-4 rounded-lg mb-6">
+                    <div class="font-bold mb-1">Terjadi kesalahan:</div>
+                    <ul class="list-disc list-inside text-sm">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+            
+            <input type="hidden" name="type" value="{{ old('type', $type ?? 'reguler') }}">
+            
+            <h3 class="text-[#d4af37] text-sm font-bold uppercase mb-4 border-b border-[#1e293b] pb-2">Informasi Akun</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-gray-300 text-xs font-bold uppercase mb-2">Nama Lengkap <span class="text-red-500">*</span></label>
+                    <input type="text" name="name" value="{{ old('name') }}" required placeholder="Nama sesuai ijazah"
+                        class="w-full bg-[#0b1221] border border-[#1e293b] text-white rounded-lg px-4 py-3 focus:ring-[#d4af37] focus:border-[#d4af37] placeholder-gray-600">
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 text-xs font-bold uppercase mb-2">Email <span class="text-red-500">*</span></label>
+                    <input type="email" name="email" value="{{ old('email') }}" required placeholder="email@siswa.com"
+                        class="w-full bg-[#0b1221] border border-[#1e293b] text-white rounded-lg px-4 py-3 focus:ring-[#d4af37] focus:border-[#d4af37] placeholder-gray-600">
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-gray-300 text-xs font-bold uppercase mb-2">Password <span class="text-red-500">*</span></label>
+                <input type="password" name="password" required
+                    class="w-full bg-[#0b1221] border border-[#1e293b] text-white rounded-lg px-4 py-3 focus:ring-[#d4af37] focus:border-[#d4af37]">
+            </div>
+
+            <h3 class="text-[#d4af37] text-sm font-bold uppercase mb-4 border-b border-[#1e293b] pb-2 mt-8">Biodata & Akademik</h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-gray-300 text-xs font-bold uppercase mb-2">Periode Pelatihan <span class="text-red-500">*</span></label>
+                    <select name="academic_year_id" class="w-full bg-[#0b1221] border border-[#1e293b] text-white rounded-lg px-4 py-3 focus:ring-[#d4af37] focus:border-[#d4af37]">
+                        <option value="">Pilih Periode</option>
+                        @foreach($years as $year)
+                            <option value="{{ $year->id }}" {{ (string) old('academic_year_id', $selectedYearId) === (string) $year->id ? 'selected' : '' }}>
+                                {{ $year->name }}{{ $year->is_active ? ' (Aktif)' : '' }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('academic_year_id')
+                        <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 text-xs font-bold uppercase mb-2">Tanggal Masuk</label>
+                    <input type="date" name="entry_date" value="{{ old('entry_date') }}"
+                        class="w-full bg-[#0b1221] border border-[#1e293b] text-white rounded-lg px-4 py-3 focus:ring-[#d4af37] focus:border-[#d4af37] placeholder-gray-600">
+                    @error('entry_date')
+                        <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-gray-300 text-xs font-bold uppercase mb-2">Kelas <span class="text-red-500">*</span></label>
+                    <select name="classroom" required class="w-full bg-[#0b1221] border border-[#1e293b] text-white rounded-lg px-4 py-3 focus:ring-[#d4af37] focus:border-[#d4af37]">
+                        <option value="">Pilih Kelas</option>
+                        <option value="Reguler" {{ old('classroom') === 'Reguler' ? 'selected' : '' }}>Kelas Reguler</option>
+                        <option value="Karyawan" {{ old('classroom') === 'Karyawan' ? 'selected' : '' }}>Kelas Karyawan</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 text-xs font-bold uppercase mb-2">Jenis Kelamin</label>
+                    <select name="gender" class="w-full bg-[#0b1221] border border-[#1e293b] text-white rounded-lg px-4 py-3 focus:ring-[#d4af37] focus:border-[#d4af37]">
+                        <option value="" {{ old('gender') === null ? 'selected' : '' }}>-</option>
+                        <option value="Laki-laki" {{ old('gender') === 'Laki-laki' ? 'selected' : '' }}>Laki-laki</option>
+                        <option value="Perempuan" {{ old('gender') === 'Perempuan' ? 'selected' : '' }}>Perempuan</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-gray-300 text-xs font-bold uppercase mb-2">No Telepon</label>
+                <input type="text" name="phone" value="{{ old('phone') }}" placeholder="08xxxxxxxxxx"
+                    class="w-full bg-[#0b1221] border border-[#1e293b] text-white rounded-lg px-4 py-3 focus:ring-[#d4af37] focus:border-[#d4af37] placeholder-gray-600">
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-gray-300 text-xs font-bold uppercase mb-2">Tempat Lahir</label>
+                    <input type="text" name="birth_place" value="{{ old('birth_place') }}" placeholder="Kota Lahir"
+                        class="w-full bg-[#0b1221] border border-[#1e293b] text-white rounded-lg px-4 py-3 focus:ring-[#d4af37] focus:border-[#d4af37] placeholder-gray-600">
+                </div>
+
+                <div>
+                    <label class="block text-gray-300 text-xs font-bold uppercase mb-2">Tanggal Lahir</label>
+                    <input type="date" name="birth_date" value="{{ old('birth_date') }}"
+                        class="w-full bg-[#0b1221] border border-[#1e293b] text-white rounded-lg px-4 py-3 focus:ring-[#d4af37] focus:border-[#d4af37]">
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-gray-300 text-xs font-bold uppercase mb-2">Alamat Lengkap</label>
+                <textarea name="address" rows="3" placeholder="Jl. Raya..."
+                    class="w-full bg-[#0b1221] border border-[#1e293b] text-white rounded-lg px-4 py-3 focus:ring-[#d4af37] focus:border-[#d4af37] placeholder-gray-600">{{ old('address') }}</textarea>
+            </div>
+
+            <div class="flex justify-end gap-4 border-t border-[#1e293b] pt-6">
+                <a href="{{ route('admin.classes.' . ($type ?? 'reguler'), ['year' => $selectedYearId]) }}" class="px-6 py-2 rounded-lg border border-[#1e293b] text-gray-400 hover:text-white hover:bg-[#1e293b] transition text-sm font-bold">
+                    BATAL
+                </a>
+                <button type="submit" class="px-8 py-2 rounded-lg bg-[#d4af37] hover:bg-[#b8962e] text-[#0b1221] font-bold shadow-lg transition text-sm">
+                    SIMPAN SISWA
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection
